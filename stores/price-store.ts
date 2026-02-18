@@ -37,7 +37,7 @@ export const usePriceStore = defineStore('priceStore', {
                 this.prices = res.data.dataRes;
                 console.log("allData=============", this.prices);
             } else {
-                showError(res.data.message);
+                CallSwal({ icon: "error", title: "Error", text: res.data.message, confirmButtonColor: '#FF0000', });
             }
         },
         async updatePrice() {
@@ -57,7 +57,10 @@ export const usePriceStore = defineStore('priceStore', {
                 thb: this.request.selectCurrency == "thb" ? 1 : 0,
                 usd: this.request.selectCurrency == "usd" ? 1 : 0,
             };
-            const res = await this.callapi().post("updatePrice", body);
+            console.log("body==================", body);
+
+            const res = await this.callapi().put("updatePrice", body);
+            this.loading = false;
             return res.data;
 
         },
@@ -96,11 +99,12 @@ export const usePriceStore = defineStore('priceStore', {
 
             const res = await this.callapi().post("insertPrice", body);
             if (res.data.status == "00") {
-                this.prices = res.data.dataRes;
+                // this.prices = res.data.dataRes;
                 this.loading = false;
+                return res.data;
 
             } else {
-                showError(res.data.message);
+                CallSwal({ icon: "error", title: "Error", text: res.data.message, confirmButtonColor: '#FF0000', });
             }
         },
     },

@@ -12,6 +12,14 @@ export const useProductStore = defineStore("product", {
             const { mainApi } = useApi();
             return mainApi;
         },
+        async getProducts() {
+            const res = await this.callapi().get("getProducts");
+            if (res.data.status == "00") {
+                this.products = res.data.dataRes;
+            } else {
+                CallSwal({ icon: "error", title: "Error", text: res.data.message });
+            }
+        },
 
         cleanData() {
             this.products = [];

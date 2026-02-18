@@ -21,11 +21,11 @@
               ">
             <v-row>
               <v-col cols="4">
-                <v-autocomplete v-model="branch" :items="branches" item-value="id" item-title="branchName"
-                  :label="$t('select') + $t('branch_name')" variant="outlined" rounded
+                <v-autocomplete v-model="price.request.branchId" :items="branches" item-value="id"
+                  item-title="branchName" :label="$t('select') + $t('branch_name')" variant="outlined" rounded
                   clearable></v-autocomplete></v-col><v-col cols="4">
-                <v-autocomplete v-model="product" :items="products" item-value="id" item-title="productName"
-                  :label="$t('select') + $t('product_name')" variant="outlined" rounded
+                <v-autocomplete v-model="price.request.productId" :items="products" item-value="id"
+                  item-title="productName" :label="$t('select') + $t('product_name')" variant="outlined" rounded
                   clearable></v-autocomplete></v-col></v-row>
           </v-card>
           <br />
@@ -56,7 +56,7 @@
                   </p>
                 </span>
                 <v-text-field rounded="xl" clearable v-model="price.request.lakUnit"
-                  @input="lak_unit = $formatCurrency(lak_unit)"></v-text-field></v-col>
+                  @input="price.request.lakUnit = $formatCurrency(price.request.lakUnit)"></v-text-field></v-col>
               <v-col cols="3">
                 <span>
                   <p>
@@ -64,7 +64,7 @@
                   </p>
                 </span>
                 <v-text-field rounded="xl" clearable v-model="price.request.lakPackage"
-                  @input="lak_package = $formatCurrency(lak_package)"></v-text-field></v-col>
+                  @input="price.request.lakPackage = $formatCurrency(price.request.lakPackage)"></v-text-field></v-col>
               <v-col cols="3">
                 <span>
                   <p>
@@ -72,7 +72,7 @@
                   </p>
                 </span>
                 <v-text-field rounded="xl" clearable v-model="price.request.thbUnit"
-                  @input="thb_unit = $formatCurrency(thb_unit)"></v-text-field></v-col>
+                  @input="price.request.thbUnit = $formatCurrency(price.request.thbUnit)"></v-text-field></v-col>
               <v-col cols="3">
                 <span>
                   <p>
@@ -80,7 +80,7 @@
                   </p>
                 </span>
                 <v-text-field rounded="xl" clearable v-model="price.request.thbPackage"
-                  @input="thb_package = $formatCurrency(thb_package)"></v-text-field></v-col>
+                  @input="price.request.thbPackage = $formatCurrency(price.request.thbPackage)"></v-text-field></v-col>
               <v-col cols="3">
                 <span>
                   <p>
@@ -88,7 +88,7 @@
                   </p>
                 </span>
                 <v-text-field rounded="xl" clearable v-model="price.request.usdUnit"
-                  @input="usd_unit = $formatCurrency(usd_unit)"></v-text-field></v-col>
+                  @input="price.request.usdUnit = $formatCurrency(price.request.usdUnit)"></v-text-field></v-col>
               <v-col cols="3">
                 <span>
                   <p>
@@ -96,15 +96,15 @@
                   </p>
                 </span>
                 <v-text-field rounded="xl" clearable v-model="price.request.usdPackage"
-                  @input="usd_package = $formatCurrency(usd_package)"></v-text-field></v-col></v-row>
+                  @input="price.request.usdPackage = $formatCurrency(price.request.usdPackage)"></v-text-field></v-col></v-row>
           </v-card>
         </v-card-text>
         <v-card-actions>
           <v-row justify="start"><v-col cols="12" md="6" sm="6">
               <v-btn color="grey" class="mr-2" rounded="xl" variant="outlined" @click="price.cloarData()"><v-icon
                   class="mr-4">mdi-cancel</v-icon>{{ $t("btn_cancel") }}</v-btn>
-              <v-btn v-if="edit == false" color="primary" rounded="xl" variant="outlined" type="submit"
-                @click="insertPrict()"><v-icon class="mr-4">mdi-content-save-all</v-icon>{{ $t("save") }}</v-btn>
+              <v-btn v-if="price.request.edit == false" color="primary" rounded="xl" variant="outlined" type="submit"
+                @click="insertPrice()"><v-icon class="mr-4">mdi-content-save-all</v-icon>{{ $t("save") }}</v-btn>
               <v-btn v-else color="purple" rounded="xl" variant="outlined" type="submit" @click="updatePrice()"><v-icon
                   class="mr-4">mdi-content-save-all</v-icon>{{ $t("btn_edit")
                   }}</v-btn></v-col></v-row>
@@ -134,26 +134,14 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
-const { mainApi } = useApi();
+import { ref, computed } from "vue";
 const { t } = useI18n();
-const products = ref([]);
-const product = ref(null);
-const branches = ref([]);
-const branch = ref(null);
-const lak_unit = ref(null);
-const lak_package = ref(null);
-const thb_unit = ref(null);
-const thb_package = ref(null);
-const usd_unit = ref(null);
-const usd_package = ref(null);
 const search = ref(null);
-const allData = ref([]);
-const key_id = ref(null);
 const edit = ref(false);
 const loading = ref(false);
-const CurrencyRadio = ref("lak");
 const price = usePriceStore();
+const productStore = useProductStore();
+const branchStore = useBranchStore();
 const { showSuccess, showWarning, showError } = useAlert();
 
 // role for feild
@@ -193,49 +181,29 @@ const headers = ref([
 ]);
 
 // Method========================
+const products = computed(() => productStore.products);
+const branches = computed(() => branchStore.branches);
+const allData = computed(() => price.prices);
 onMounted(() => {
-  getAllPrices();
-  getProducts();
-  getBranches();
+  price.getAllPrices();
+  productStore.getProducts();
+  branchStore.getBranches();
 });
 
 const updatePrice = async () => {
-  const result = await price.request.updatePrice();
+  const result = await price.updatePrice();
   if (result.status == "00") {
     price.loading = false;
     price.cloarData();
-    getAllPrices();
+    await price.getAllPrices();
     showSuccess(result.message);
   } else {
     showError(result.message);
   }
-  // loading.value = true;
-  // var body = {
-  //   priceId: key_id.value,
-  //   branchId: branch.value,
-  //   productId: product.value,
-  //   lakUnit: lak_unit.value,
-  //   lakPackage: lak_package.value,
-  //   thbUnit: thb_unit.value,
-  //   thbPackage: thb_package.value,
-  //   usdUnit: usd_unit.value,
-  //   usdPackage: usd_package.value,
-  //   updateBy: localStorage.getItem("user"),
-  //   lak: CurrencyRadio.value == "lak" ? 1 : 0,
-  //   thb: CurrencyRadio.value == "thb" ? 1 : 0,
-  //   usd: CurrencyRadio.value == "usd" ? 1 : 0,
-  // };
-  // const res = await mainApi.put("updatePrice", body);
-  // if (res.data.status == "00") {
-  //   loading.value = false;
-  //   cloarData();
-  //   getAllPrices();
-  //   showSuccess(res.data.message);
-  // } else {
-  //   showError(res.data.message);
-  // }
+
 };
 const showEdit = (item) => {
+
   price.request.edit = true;
   price.request.branchId = item.branchId;
   price.request.productId = item.productId;
@@ -248,7 +216,8 @@ const showEdit = (item) => {
   price.request.lak = item.lak;
   price.request.thb = item.thb;
   price.request.usd = item.usd;
-  price.key_id = item.priceId;
+  price.request.key_id = item.priceId;
+  console.log("body==================", item);
   if (item.lak == 1) {
     price.request.selectCurrency = "lak";
   } else if (item.thb == 1) {
@@ -257,49 +226,35 @@ const showEdit = (item) => {
     price.request.selectCurrency = "usd";
   }
 };
-const getAllPrices = async () => {
-  const res = await mainApi.post("getPrices");
-  if (res.data.status == "00") {
-    allData.value = res.data.dataRes;
-    console.log("allData=============", allData.value);
-  } else {
-    showError(res.data.message);
-  }
-};
+
 const insertPrict = async () => {
+  console.log("id=============", price.request.branchId, price.request.productId);
 
   if (!price.request.branchId && !price.request.productId) {
     showWarning(t("please_select_branch_product"));
     return;
   } else {
-    if (price.request.lakPackage == null || price.request.lakUnit == null || price.request.thbPackage == null || price.request.thbUnit == null || price.request.usdPackage == null || price.request.usdUnit == null) {
+    if (price.request.lakPackage == null && price.request.lakUnit == null && price.request.thbPackage == null && price.request.thbUnit == null && price.request.usdPackage == null && price.request.usdUnit == null) {
       showWarning(t("please_input_price"));
       return;
     }
     price.loading = true;
-    await price.request.insertPrict();
-    price.loading = false;
+    const res = await price.insertPrice();
+    // await price.getAllPrices();
+    if (res.status == "00") {
+      showSuccess(res.message);
+      price.loading = false;
+      price.cloarData();
+      price.getAllPrices();
+    } else {
+      showError(res.message);
+      price.loading = false;
+    }
     return;
   }
   // loading.value = true;
 
 
-};
-const getProducts = async () => {
-  const res = await mainApi.get("getProducts");
-  if (res.data.status == "00") {
-    products.value = res.data.dataRes;
-  } else {
-    showError(res.data.message);
-  }
-};
-const getBranches = async () => {
-  const res = await mainApi.get("getAllBranch");
-  if (res.data.status == "00") {
-    branches.value = res.data.dataRes;
-  } else {
-    showError(res.data.message);
-  }
 };
 </script>
 
